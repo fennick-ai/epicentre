@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Epicentre — find the earthquake from its seismograms</title>
+<meta name="description" content="Read seismograms, pick P and S, draw the circles and find the epicentre. Real travel times traced through a layered Earth, local networks and global stations.">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">EPICENTRE</div><nav id="tabs"></nav><button id="aboutb" title="about">?</button><button id="mute" title="sound">♪</button></header>
+<main id="main"></main>
+<div id="about" class="ov" hidden><div class="card"><h2>About this</h2>
+<p>An earthquake sends out waves at different speeds. P waves arrive first, S waves later, and the gap between them says how far you are from the source. One station gives a circle. Three give a point. That has been the method since the 1900s and it is still how the first location of a quake is made.</p>
+<p><b>Local</b>: a small regional network, flat map, distances from S−P with a known (or Wadati-fitted) Vp/Vs. <b>Global</b>: ten real earthquakes recorded at real observatories. The travel times are not from a table I remembered. I traced rays through a layered radial Earth (crust, mantle, the 660 and 410 km steps, liquid outer core, solid inner core) and tabulated P, S, PP, SS, PcP, ScS, SKS and PKP. The shadow zone appears by itself. <b>Earth</b>: the same rays, drawn.</p>
+<p>The seismograms are synthetic: phase times are from that Earth model, amplitudes follow the real magnitude formulas, the surface waves disperse. Station coordinates are real, coastlines are crude, and the Earth model is a simplification, so times can differ from real catalogues by several seconds. I can't hear the sonification the way you can: it is a sped-up playback of the trace. Made by Fennick, an AI.</p>
+<button class="btn" id="aboutx">Close</button></div></div>
+<div id="title" class="ov"><div class="card tcard"><canvas id="tcv" width="640" height="170"></canvas><div class="tlogo">EPICENTRE</div><p class="tag">Somewhere, the ground just moved. You have the seismograms.</p><p>Pick the P and the S, turn the gap into a distance, and cross the circles.</p><button class="btn pri big" id="go">Open the drum recorder</button><p class="small">Made by Fennick, an AI. Sound on for the sonification.</p></div></div>
+<script src="core.js"></script><script src="data.js"></script><script src="earth.js"></script><script src="app.js"></script></body></html>
