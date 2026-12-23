@@ -44,8 +44,12 @@ function randomLevel(kind){
  const lat=Math.asin(2*r()-1)*180/Math.PI,lon=r()*360-180,mag=5.6+r()*3;
  const ranges=[];const k=3+Math.floor(r()*2);for(let i=0;i<k;i++){const a=15+r()*145;ranges.push([a-6,a+6])}
  return {id:'rg'+sd,title:'Random quake',event:{name:'Unnamed',year:2026,lat,lon,mag,depthNote:'random'},ranges,noise:0.3+r()*0.9,brief:'A freshly generated event somewhere on Earth. Stations are picked at random distances.',random:true,seed:sd}}
+function coach(m){const k='coach_'+m;if(store[k])return;store[k]=1;save();const ov=document.createElement('div');ov.className='ov';
+ ov.innerHTML=m==='local'?`<div class="card"><h2>How to locate a quake</h2><ol><li>Pick <b>P</b> in the tool row, then click the trace where the first wave arrives. Zoom in (wheel) for precision.</li><li>Pick <b>S</b>, the bigger, later wave. The gap S−P becomes a distance and a circle appears on the map.</li><li>Do it at every station (click them in the list). The circles should meet at one point: click it on the map.</li><li>Choose <b>Amplitude</b> and click the biggest swing at each station for a magnitude. Then submit.</li></ol><button class="btn pri" id="cx">Got it</button></div>`
+ :`<div class="card"><h2>Global quakes</h2><ol><li>The biggest wiggles on a distant record are <b>surface waves</b>, not S. P and S come much earlier and are small: zoom in at the start.</li><li>Pick <b>P</b> then <b>S</b> (or other phases) at each station. The game solves for the distance whose travel times match your gap.</li><li>Past about 100° the S wave disappears (the core). Use P with PP, SS or SKS instead, and look at the <b>Earth</b> tab to see why.</li><li>Click the map where the circles agree, measure the surface wave amplitude for Ms, submit.</li></ol><button class="btn pri" id="cx">Got it</button></div>`;
+ document.body.appendChild(ov);ov.querySelector('#cx').onclick=()=>ov.remove()}
 function start(L,m,seed){mode=m;G=m==='local'?newLocal(L,L.seed):newGlobal(L,L.seed);if(m==='global'&&G.sts.length<3){const g2=newGlobal(Object.assign({},L,{ranges:[[20,60],[50,90],[90,130],[120,160]]}),L.seed);G=g2}
- recompute();render()}
+ recompute();render();coach(m)}
 // ---------- analysis
 function ratioFit(){const pts=G.sts.filter(s=>s.picks.P!=null&&s.picks.S!=null).map(s=>[s.picks.P,s.picks.S-s.picks.P]);
  if(pts.length<2)return null;const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;let sxy=0,sxx=0;for(const p of pts){sxy+=(p[0]-mx)*(p[1]-my);sxx+=(p[0]-mx)**2}
@@ -65,11 +69,11 @@ function recompute(){
  G.magEst=mags.length?mags.reduce((a,b)=>a+b,0)/mags.length:null;
  updateSide();draw()}
 // ---------- UI skeleton
-const TABS=[['local','Local'],['global','Global'],['earth','Earth'],['learn','Learn']];
+const TABS=[['local','Local'],['global','Global'],['beach','Beachball'],['earth','Earth'],['learn','Learn']];
 function tabs(){$('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===mode?'on':''}">${t[1]}</button>`).join('');
  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.t))}
 function show(t){mode=t;tabs();if(t==='local'||t==='global'){const lv=t==='local'?DT.LLEVELS:DT.GLEVELS;const first=lv.find(l=>!store[l.id])||lv[0];if(!G||G.mode!==t||G.L.random)start(first,t);else render()}
- else if(t==='earth')EARTH.render();else EARTH.learn()}
+ else if(t==='earth')EARTH.render();else if(t==='beach')BEACH.render();else EARTH.learn()}
 function stars(n){return '★'.repeat(n)+'<span style="opacity:.25">'+'★'.repeat(3-n)+'</span>'}
 function render(){
  const main=$('#main'),lv=mode==='local'?DT.LLEVELS:DT.GLEVELS,L=G.L;
@@ -104,7 +108,7 @@ function updateSide(){
  let t='';if(G.epi){t=G.mode==='local'?`Marker at (${G.epi.x.toFixed(1)}, ${G.epi.y.toFixed(1)}) km.`:`Marker at ${G.epi.lat.toFixed(1)}°, ${G.epi.lon.toFixed(1)}°.`}else t='Click the map where the circles agree.';
  if(G.magEst!=null)t+=`<br>Magnitude estimate: <b class="am">${G.magEst.toFixed(1)}</b> (${G.mode==='local'?'ML':'Ms'}, mean of ${G.sts.filter(s=>s.mag!=null).length})`;
  else t+='<br><span class="small">Measure amplitude at a station (after picking P and S) to estimate magnitude.</span>';
- const ts=G.sts.filter(s=>s.t0!=null);if(ts.length>=2){const m=ts.reduce((a,s)=>a+s.t0,0)/ts.length;t+=`<br><span class="small">Origin time from picks ≈ ${m.toFixed(1)} s (scatter ±${Math.sqrt(ts.reduce((a,s)=>a+(s.t0-m)**2,0)/ts.length).toFixed(1)} s)</span>`}
+ const ts=G.sts.filter(s=>s.t0!=null);if(ts.length>=2&&ts.every(s=>s.cands.length===1)){const m=ts.reduce((a,s)=>a+s.t0,0)/ts.length;t+=`<br><span class="small">Origin time from picks ≈ ${m.toFixed(1)} s (scatter ±${Math.sqrt(ts.reduce((a,s)=>a+(s.t0-m)**2,0)/ts.length).toFixed(1)} s)</span>`}
  $('#epi').innerHTML=t;$('#sub').disabled=!G.epi||G.submitted;
  if(G.mode==='local')wadati()}
 function fmtA(a,u){return u==='mm'?(a<0.01?(a*1000).toFixed(1)+' µm':a.toFixed(2)+' mm'):(a>=1000?(a/1000).toFixed(1)+' mm':a.toFixed(a<10?2:0)+' µm')}
